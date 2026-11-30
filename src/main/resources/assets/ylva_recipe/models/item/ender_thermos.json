@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ylva_recipe:item/ender_thermos_empty"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "ylva_recipe:filled": 1.0
+      },
+      "model": "ylva_recipe:item/ender_thermos_filled"
+    }
+  ]
+}

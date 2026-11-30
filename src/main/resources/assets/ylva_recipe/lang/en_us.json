@@ -1,0 +1,10 @@
+{
+  "attribute.ylva_recipe.max_nutrition": "Max Nutrition",
+  "tooltip.ylva_recipe.hold_shift": "Hold Shift to show nutrition",
+  "tooltip.ylva_recipe.nutrition": "Nutrition: %s",
+  "attribute.ylva_recipe.nutrition_boost": "Nutrition Boost",
+  "item.ylva_recipe.ender_thermos": "Ender Thermos",
+  "item.ylva_recipe.cloth_lunchbox": "Cloth Lunchbox",
+  "container.ylva_recipe.ender_thermos": "Ender Thermos",
+  "container.ylva_recipe.cloth_lunchbox": "Cloth Lunchbox"
+}

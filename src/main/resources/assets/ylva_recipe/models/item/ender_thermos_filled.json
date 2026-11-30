@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "ylva_recipe:item/ender_thermos_filled"
+  }
+}
