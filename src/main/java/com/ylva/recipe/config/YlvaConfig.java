@@ -1,34 +1,34 @@
 package com.ylva.recipe.config;
 
 import com.ylva.recipe.trait.DefaultFoodTraits;
-import net.neoforged.neoforge.common.ModConfigSpec;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.List;
 
 public final class YlvaConfig {
-    public static final ModConfigSpec SPEC;
+    public static final ForgeConfigSpec SPEC;
 
-    private static final ModConfigSpec.DoubleValue MAX_NUTRITION;
-    private static final ModConfigSpec.ConfigValue<List<? extends String>> FOOD_TRAITS;
+    private static final ForgeConfigSpec.DoubleValue MAX_NUTRITION;
+    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> FOOD_TRAITS;
 
-    private static final ModConfigSpec.DoubleValue MULTI_COMPONENT_BETA;
-    private static final ModConfigSpec.IntValue MOD_SMOOTH_CENTER;
-    private static final ModConfigSpec.DoubleValue MOD_SMOOTH_WIDTH;
+    private static final ForgeConfigSpec.DoubleValue MULTI_COMPONENT_BETA;
+    private static final ForgeConfigSpec.IntValue MOD_SMOOTH_CENTER;
+    private static final ForgeConfigSpec.DoubleValue MOD_SMOOTH_WIDTH;
 
-    private static final ModConfigSpec.DoubleValue LOW_RMAX;
-    private static final ModConfigSpec.DoubleValue LOW_PHALF;
-    private static final ModConfigSpec.DoubleValue LOW_RNEG;
-    private static final ModConfigSpec.DoubleValue LOW_PHALF_NEG;
-    private static final ModConfigSpec.DoubleValue LOW_RCAP;
+    private static final ForgeConfigSpec.DoubleValue LOW_RMAX;
+    private static final ForgeConfigSpec.DoubleValue LOW_PHALF;
+    private static final ForgeConfigSpec.DoubleValue LOW_RNEG;
+    private static final ForgeConfigSpec.DoubleValue LOW_PHALF_NEG;
+    private static final ForgeConfigSpec.DoubleValue LOW_RCAP;
 
-    private static final ModConfigSpec.DoubleValue HIGH_RMAX;
-    private static final ModConfigSpec.DoubleValue HIGH_PHALF;
-    private static final ModConfigSpec.DoubleValue HIGH_RNEG;
-    private static final ModConfigSpec.DoubleValue HIGH_PHALF_NEG;
-    private static final ModConfigSpec.DoubleValue HIGH_RCAP;
+    private static final ForgeConfigSpec.DoubleValue HIGH_RMAX;
+    private static final ForgeConfigSpec.DoubleValue HIGH_PHALF;
+    private static final ForgeConfigSpec.DoubleValue HIGH_RNEG;
+    private static final ForgeConfigSpec.DoubleValue HIGH_PHALF_NEG;
+    private static final ForgeConfigSpec.DoubleValue HIGH_RCAP;
 
     static {
-        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
+        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
 
         builder.comment("Nutrition system settings.").push("nutrition");
         MAX_NUTRITION = builder
@@ -43,7 +43,7 @@ public final class YlvaConfig {
                         "Format: itemId|attributeId|level[|special]",
                         "Example: minecraft:rabbit|minecraft:generic.max_health|1",
                         "Special traits render in blue and do not count towards K.")
-                .defineListAllowEmpty("foodTraits", DefaultFoodTraits.ALL, () -> "", o -> o instanceof String);
+                .defineListAllowEmpty("foodTraits", DefaultFoodTraits.ALL, o -> o instanceof String);
 
         MULTI_COMPONENT_BETA = builder
                 .comment("Multi-trait penalty: N_eff = N / (1 + beta * (K - 1)).")

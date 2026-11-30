@@ -5,9 +5,8 @@ import com.ylva.recipe.compat.CookingPotTracker;
 import com.ylva.recipe.trait.CraftedTraits;
 import com.ylva.recipe.trait.DishTrait;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,7 +25,7 @@ import java.util.concurrent.ThreadLocalRandom;
  * 记录厨锅输入，并在成品进入结果槽时写入词条。
  *
  * <p>写在「成品入槽」阶段而不是「取餐」阶段：Shift 快速移动会先复制槽内物品再移除，
- * 取餐时再写组件已经来不及，只有让槽内成品本身带组件才能保证两种取餐方式一致。</p>
+ * 取餐时再写 NBT 已经来不及，只有让槽内成品本身带词条才能保证两种取餐方式一致。</p>
  *
  * <p>目标类不在编译依赖中，字段与方法全部通过反射访问。</p>
  */
@@ -69,7 +68,7 @@ public abstract class SyncedBlockEntityMixin {
             return;
         }
         ItemStack meal = mealSlot.get(0);
-        if (!meal.has(DataComponents.FOOD)) {
+        if (!meal.isEdible()) {
             return;
         }
 
@@ -97,7 +96,7 @@ public abstract class SyncedBlockEntityMixin {
             markWokRolled(meal);
             if (ThreadLocalRandom.current().nextDouble() < WOK_CHANCE) {
                 merged.add(new DishTrait(
-                        NutritionAttributes.NUTRITION_BOOST,
+                        NutritionAttributes.NUTRITION_BOOST.get(),
                         1,
                         true,
                         true,
@@ -111,12 +110,12 @@ public abstract class SyncedBlockEntityMixin {
     }
 
     private static boolean wokRolled(ItemStack meal) {
-        CustomData data = meal.get(DataComponents.CUSTOM_DATA);
-        return data != null && data.copyTag().getBoolean(WOK_FLAG);
+        CompoundTag tag = meal.getTag();
+        return tag != null && tag.getBoolean(WOK_FLAG);
     }
 
     private static void markWokRolled(ItemStack meal) {
-        CustomData.update(DataComponents.CUSTOM_DATA, meal, tag -> tag.putBoolean(WOK_FLAG, true));
+        meal.getOrCreateTag().putBoolean(WOK_FLAG, true);
     }
 
     /** 反射读取槽内物品；返回的是槽内引用，改动会直接反映到方块实体。 */

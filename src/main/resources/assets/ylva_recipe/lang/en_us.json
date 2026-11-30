@@ -6,5 +6,9 @@
   "item.ylva_recipe.ender_thermos": "Ender Thermos",
   "item.ylva_recipe.cloth_lunchbox": "Cloth Lunchbox",
   "container.ylva_recipe.ender_thermos": "Ender Thermos",
-  "container.ylva_recipe.cloth_lunchbox": "Cloth Lunchbox"
+  "container.ylva_recipe.cloth_lunchbox": "Cloth Lunchbox",
+  "attribute.ylva_recipe.block_break_speed": "Block Break Speed",
+  "attribute.ylva_recipe.submerged_mining_speed": "Underwater Mining Speed",
+  "attribute.ylva_recipe.sneaking_speed": "Sneaking Speed",
+  "attribute.ylva_recipe.safe_fall_distance": "Safe Fall Distance"
 }

@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "conditions": [
+    {
+      "type": "forge:mod_loaded",
+      "modid": "farmersdelight"
+    }
+  ],
+  "pattern": [
+    "CCC",
+    "C C",
+    "PCP"
+  ],
+  "key": {
+    "C": {
+      "item": "farmersdelight:canvas"
+    },
+    "P": {
+      "item": "minecraft:paper"
+    }
+  },
+  "result": {
+    "item": "ylva_recipe:cloth_lunchbox",
+    "count": 1
+  }
+}

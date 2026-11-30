@@ -1,12 +1,9 @@
 package com.ylva.recipe.menu;
 
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -18,7 +15,7 @@ public class FoodBoxContainer extends SimpleContainer {
     }
 
     public static boolean isFood(ItemStack stack) {
-        return !stack.isEmpty() && stack.has(DataComponents.FOOD);
+        return !stack.isEmpty() && stack.getItem().getFoodProperties() != null;
     }
 
     @Override
@@ -47,23 +44,17 @@ public class FoodBoxContainer extends SimpleContainer {
     }
 
     /** 从物品的 NBT 读取内容。 */
-    @SuppressWarnings("deprecation") // getUnsafe 只读访问，避免每次解析前深拷贝整棵 NBT
-    public static FoodBoxContainer from(ItemStack host, int size, String key, HolderLookup.Provider registries) {
+    public static FoodBoxContainer from(ItemStack host, int size, String key) {
         FoodBoxContainer container = new FoodBoxContainer(size);
-        CustomData data = host.get(DataComponents.CUSTOM_DATA);
-        if (data == null) {
-            return container;
-        }
-        CompoundTag tag = data.getUnsafe();
-        if (tag.contains(key, Tag.TAG_LIST)) {
-            container.fromTag(tag.getList(key, Tag.TAG_COMPOUND), registries);
+        CompoundTag tag = host.getTag();
+        if (tag != null && tag.contains(key, Tag.TAG_LIST)) {
+            container.fromTag(tag.getList(key, Tag.TAG_COMPOUND));
         }
         return container;
     }
 
     /** 把内容写回物品的 NBT。 */
-    public void saveTo(ItemStack host, String key, HolderLookup.Provider registries) {
-        // CustomData.update 内部只拷贝一次，比 copyTag + of(tag) 少一次深拷贝
-        CustomData.update(DataComponents.CUSTOM_DATA, host, tag -> tag.put(key, createTag(registries)));
+    public void saveTo(ItemStack host, String key) {
+        host.getOrCreateTag().put(key, createTag());
     }
 }

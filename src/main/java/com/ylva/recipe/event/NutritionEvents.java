@@ -1,21 +1,20 @@
 package com.ylva.recipe.event;
 
 import com.ylva.recipe.YlvaRecipe;
+import com.ylva.recipe.capability.ModCapabilities;
 import com.ylva.recipe.config.YlvaConfig;
 import com.ylva.recipe.nutrition.NutritionCalculator;
 import com.ylva.recipe.nutrition.NutritionManager;
 import com.ylva.recipe.trait.TraitAttributeHandler;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
-@EventBusSubscriber(modid = YlvaRecipe.MODID)
+@Mod.EventBusSubscriber(modid = YlvaRecipe.MODID)
 public final class NutritionEvents {
     private static final double HIGH_TIER_THRESHOLD = 100.0D;
     private static final double MID_TIER_THRESHOLD = 50.0D;
@@ -66,6 +65,13 @@ public final class NutritionEvents {
 
     @SubscribeEvent
     public static void onPlayerClone(PlayerEvent.Clone event) {
+        // 1.20.1 的 Capability 不会随实体重生自动复制，需要手动搬运一次
+        event.getOriginal().reviveCaps();
+        event.getOriginal().getCapability(ModCapabilities.NUTRITION).ifPresent(original ->
+                event.getEntity().getCapability(ModCapabilities.NUTRITION).ifPresent(copied ->
+                        copied.copyFrom(original)));
+        event.getOriginal().invalidateCaps();
+
         if (event.getEntity() instanceof ServerPlayer player) {
             NutritionManager.applyConfigMaxModifier(player, YlvaConfig.maxNutrition());
             TraitAttributeHandler.recalculate(player);
@@ -73,8 +79,11 @@ public final class NutritionEvents {
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player)) {
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
+        if (!(event.player instanceof ServerPlayer player)) {
             return;
         }
         if (!player.isAlive() || player.isSpectator()) {

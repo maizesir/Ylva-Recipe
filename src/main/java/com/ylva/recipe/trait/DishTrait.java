@@ -1,6 +1,5 @@
 package com.ylva.recipe.trait;
 
-import net.minecraft.core.Holder;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 
 /**
@@ -13,13 +12,13 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
  * @param label     自定义名称（如「泥土芬芳」「锅气」），为空时使用形态描述
  * @param expiresAt 过期时间（现实时间毫秒），0 表示永久
  */
-public record DishTrait(Holder<Attribute> attribute, int level, boolean special, boolean bonus,
+public record DishTrait(Attribute attribute, int level, boolean special, boolean bonus,
                         String label, long expiresAt) {
-    public DishTrait(Holder<Attribute> attribute, int level, boolean special) {
+    public DishTrait(Attribute attribute, int level, boolean special) {
         this(attribute, level, special, false, "", 0L);
     }
 
-    public DishTrait(Holder<Attribute> attribute, int level, boolean special, boolean bonus, String label) {
+    public DishTrait(Attribute attribute, int level, boolean special, boolean bonus, String label) {
         this(attribute, level, special, bonus, label, 0L);
     }
 

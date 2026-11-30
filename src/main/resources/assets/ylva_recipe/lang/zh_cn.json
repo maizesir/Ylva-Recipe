@@ -6,5 +6,9 @@
   "item.ylva_recipe.ender_thermos": "末影保温桶",
   "item.ylva_recipe.cloth_lunchbox": "粗布饭盒",
   "container.ylva_recipe.ender_thermos": "末影保温桶",
-  "container.ylva_recipe.cloth_lunchbox": "粗布饭盒"
+  "container.ylva_recipe.cloth_lunchbox": "粗布饭盒",
+  "attribute.ylva_recipe.block_break_speed": "挖掘速度",
+  "attribute.ylva_recipe.submerged_mining_speed": "水下挖掘速度",
+  "attribute.ylva_recipe.sneaking_speed": "潜行速度",
+  "attribute.ylva_recipe.safe_fall_distance": "安全下落距离"
 }

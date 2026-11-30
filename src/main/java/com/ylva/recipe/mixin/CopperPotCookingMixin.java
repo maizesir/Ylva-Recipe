@@ -2,7 +2,6 @@ package com.ylva.recipe.mixin;
 
 import com.ylva.recipe.trait.CraftedTraits;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -54,7 +53,7 @@ public abstract class CopperPotCookingMixin {
             }
 
             ItemStack meal = (ItemStack) ylva$getStack.invoke(inventory, MEAL_SLOT);
-            if (meal.isEmpty() || !meal.has(DataComponents.FOOD) || CraftedTraits.read(meal) != null) {
+            if (meal.isEmpty() || meal.getItem().getFoodProperties() == null || CraftedTraits.read(meal) != null) {
                 return;
             }
 

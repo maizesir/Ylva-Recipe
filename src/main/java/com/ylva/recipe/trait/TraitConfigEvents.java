@@ -3,8 +3,8 @@ package com.ylva.recipe.trait;
 import com.ylva.recipe.config.YlvaConfig;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.fml.event.config.ModConfigEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraftforge.fml.event.config.ModConfigEvent;
+import net.minecraftforge.server.ServerLifecycleHooks;
 
 /**
  * 配置加载/重载时刷新词条缓存；重载后立刻对在线玩家重算属性奖励。

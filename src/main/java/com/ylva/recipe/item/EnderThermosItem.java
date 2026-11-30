@@ -5,8 +5,6 @@ import com.ylva.recipe.nutrition.NutritionCalculator;
 import com.ylva.recipe.nutrition.NutritionManager;
 import com.ylva.recipe.trait.TraitAttributeHandler;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
@@ -22,8 +20,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.UseAnim;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 import java.lang.ref.WeakReference;
 import java.util.List;
@@ -42,11 +40,13 @@ public class EnderThermosItem extends Item {
     public static final String INVENTORY_KEY = "ender_thermos_inventory";
 
     /**
-     * 最近一次「最佳食物」解析结果的缓存。
+     * 最近一次解析结果的缓存。
      *
      * <p>{@code getUseDuration} 在按住右键期间每 tick 会被调用两次，
-     * 每次都重新解析 27 格 NBT 会持续产生大量临时对象。组件实例不可变，
-     * 用它的身份当作内容版本即可安全复用结果：任何写入都会换成新实例。</p>
+     * 每次都重新解析 27 格 NBT 会持续产生大量临时对象。</p>
+     *
+     * <p>缓存里只放计算结果，物品与 NBT 用弱引用做版本校验：静态字段不应该
+     * 长期持有 {@link ItemStack}，否则玩家下线后那份物品（含 27 格内容）仍会被线程挂住。</p>
      */
     private static final ThreadLocal<ThermosCache> CACHE = ThreadLocal.withInitial(ThermosCache::new);
 
@@ -54,39 +54,28 @@ public class EnderThermosItem extends Item {
         super(properties);
     }
 
-    /**
-     * 缓存里只放计算结果，物品、组件与实体都用弱引用做版本校验。
-     *
-     * <p>静态字段不应该长期持有 {@link ItemStack}：玩家下线后那份物品
-     * （含 27 格内容）仍会被服务器线程挂住。</p>
-     */
     private static final class ThermosCache {
         private WeakReference<ItemStack> host = new WeakReference<>(ItemStack.EMPTY);
-        private WeakReference<CustomData> data = new WeakReference<>(null);
-        private WeakReference<LivingEntity> entity = new WeakReference<>(null);
+        private WeakReference<CompoundTag> data = new WeakReference<>(null);
         private boolean valid;
         private boolean hasFood;
         private int duration;
     }
 
     /** 内部是否存有食物，用于切换贴图。 */
-    @SuppressWarnings("deprecation") // getUnsafe 只读访问，避免每帧深拷贝整棵 NBT
     public static boolean isFilled(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null) {
-            return false;
-        }
-        CompoundTag tag = data.getUnsafe();
-        return tag.contains(INVENTORY_KEY, Tag.TAG_LIST)
+        CompoundTag tag = stack.getTag();
+        return tag != null
+                && tag.contains(INVENTORY_KEY, Tag.TAG_LIST)
                 && !tag.getList(INVENTORY_KEY, Tag.TAG_COMPOUND).isEmpty();
     }
 
     /**
-     * 写入 CUSTOM_DATA 后原版不再自动追加模组名，这里在有内容时手动补上，
+     * 写入 NBT 后原版不再自动追加模组名，这里在有内容时手动补上，
      * 保证物品提示末行始终显示所属模组。
      */
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag) {
         if (isFilled(stack)) {
             tooltip.add(Component.literal("Ylva Recipe").withStyle(ChatFormatting.BLUE));
         }
@@ -98,14 +87,14 @@ public class EnderThermosItem extends Item {
 
         if (player.isCrouching()) {
             if (!level.isClientSide && player instanceof ServerPlayer serverPlayer) {
-                FoodBoxContainer container = FoodBoxContainer.from(
-                        stack, SLOT_COUNT, INVENTORY_KEY, level.registryAccess());
+                FoodBoxContainer container = FoodBoxContainer.from(stack, SLOT_COUNT, INVENTORY_KEY);
                 serverPlayer.openMenu(new SimpleMenuProvider(
                         (id, inv, p) -> new ChestMenu(MenuType.GENERIC_9x3, id, inv, container, ROWS) {
                             @Override
                             public void removed(Player closingPlayer) {
                                 super.removed(closingPlayer);
-                                container.saveTo(stack, INVENTORY_KEY, closingPlayer.registryAccess());
+                                container.saveTo(stack, INVENTORY_KEY);
+                                invalidateCache();
                             }
                         },
                         Component.translatable("container.ylva_recipe.ender_thermos")));
@@ -113,7 +102,7 @@ public class EnderThermosItem extends Item {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         }
 
-        if (!lookup(stack, player, level.registryAccess()).hasFood) {
+        if (!lookup(stack).hasFood) {
             return InteractionResultHolder.fail(stack);
         }
 
@@ -123,8 +112,8 @@ public class EnderThermosItem extends Item {
 
     /** 食用时长取所吃那份食物的一半，至少 1 tick。 */
     @Override
-    public int getUseDuration(ItemStack stack, LivingEntity entity) {
-        return lookup(stack, entity, entity.registryAccess()).duration;
+    public int getUseDuration(ItemStack stack) {
+        return lookup(stack).duration;
     }
 
     @Override
@@ -138,8 +127,7 @@ public class EnderThermosItem extends Item {
             return stack;
         }
 
-        FoodBoxContainer container = FoodBoxContainer.from(
-                stack, SLOT_COUNT, INVENTORY_KEY, level.registryAccess());
+        FoodBoxContainer container = FoodBoxContainer.from(stack, SLOT_COUNT, INVENTORY_KEY);
         int bestSlot = findBestFood(container);
         if (bestSlot < 0) {
             return stack;
@@ -156,7 +144,8 @@ public class EnderThermosItem extends Item {
 
         food.shrink(1);
         container.setItem(bestSlot, food.isEmpty() ? ItemStack.EMPTY : food);
-        container.saveTo(stack, INVENTORY_KEY, level.registryAccess());
+        container.saveTo(stack, INVENTORY_KEY);
+        invalidateCache();
 
         if (!result.isEmpty() && !result.is(food.getItem())) {
             if (!player.getInventory().add(result)) {
@@ -166,22 +155,32 @@ public class EnderThermosItem extends Item {
         return stack;
     }
 
-    /** 取缓存中的解析结果；缓存失效时才解析容器内容。 */
-    private static ThermosCache lookup(ItemStack host, LivingEntity entity, HolderLookup.Provider registries) {
-        CustomData data = host.get(DataComponents.CUSTOM_DATA);
+    /** 内容被改写后丢弃缓存。 */
+    private static void invalidateCache() {
         ThermosCache cache = CACHE.get();
-        if (cache.valid && cache.host.get() == host && cache.data.get() == data && cache.entity.get() == entity) {
+        cache.valid = false;
+        cache.host.clear();
+        cache.data.clear();
+        cache.hasFood = false;
+        cache.duration = 0;
+    }
+
+    /** 取缓存中的解析结果；缓存失效时才解析容器内容。 */
+    private static ThermosCache lookup(ItemStack host) {
+        CompoundTag data = host.getTag();
+        ThermosCache cache = CACHE.get();
+        if (cache.valid && cache.host.get() == host && cache.data.get() == data) {
             return cache;
         }
 
-        FoodBoxContainer container = FoodBoxContainer.from(host, SLOT_COUNT, INVENTORY_KEY, registries);
+        FoodBoxContainer container = FoodBoxContainer.from(host, SLOT_COUNT, INVENTORY_KEY);
         int bestSlot = findBestFood(container);
         boolean hasFood = bestSlot >= 0;
-        int duration = hasFood ? Math.max(1, container.getItem(bestSlot).getUseDuration(entity) / 2) : 0;
+        // 1.20.1 的 getUseDuration 不依赖实体，可以直接把结果缓存下来
+        int duration = hasFood ? Math.max(1, container.getItem(bestSlot).getUseDuration() / 2) : 0;
 
         cache.host = new WeakReference<>(host);
         cache.data = new WeakReference<>(data);
-        cache.entity = new WeakReference<>(entity);
         cache.hasFood = hasFood;
         cache.duration = duration;
         cache.valid = true;

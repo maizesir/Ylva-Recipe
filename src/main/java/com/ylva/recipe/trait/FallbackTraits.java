@@ -1,8 +1,6 @@
 package com.ylva.recipe.trait;
 
 import com.ylva.recipe.nutrition.NutritionCalculator;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
@@ -10,6 +8,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraftforge.common.ForgeMod;
+import com.ylva.recipe.attribute.NutritionAttributes;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -34,19 +34,19 @@ public final class FallbackTraits {
     private static final int POOL_MAX_LEVEL = 3;
 
     private static final TagKey<Item> COOKED_MEAT = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("c", "foods/cooked_meat"));
+            new ResourceLocation("c", "foods/cooked_meat"));
     private static final TagKey<Item> RAW_MEAT = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("c", "foods/raw_meat"));
+            new ResourceLocation("c", "foods/raw_meat"));
     private static final TagKey<Item> VEGETABLE = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("c", "foods/vegetable"));
+            new ResourceLocation("c", "foods/vegetable"));
     private static final TagKey<Item> FRUIT = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("c", "foods/fruit"));
+            new ResourceLocation("c", "foods/fruit"));
     private static final TagKey<Item> BREAD = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("c", "foods/bread"));
+            new ResourceLocation("c", "foods/bread"));
     private static final TagKey<Item> SOUP = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("c", "foods/soup"));
+            new ResourceLocation("c", "foods/soup"));
     private static final TagKey<Item> SWEETS = TagKey.create(Registries.ITEM,
-            ResourceLocation.fromNamespaceAndPath("c", "foods/sweets"));
+            new ResourceLocation("c", "foods/sweets"));
 
     private static final Map<ResourceLocation, List<DishTrait>> CACHE = new ConcurrentHashMap<>();
 
@@ -55,7 +55,7 @@ public final class FallbackTraits {
 
     /** 标签预设：主词条可被关键词替换，次要词条始终保留。 */
     private record Preset(TagKey<Item> tag, List<DishTrait> main, List<DishTrait> secondary,
-                          List<Holder<Attribute>> pool, int draw) {
+                          List<Attribute> pool, int draw) {
     }
 
     /** 注册名关键词：稀有特征，命中后替换主词条；一个关键词可以携带多条词条。 */
@@ -74,26 +74,26 @@ public final class FallbackTraits {
                     RAW_MEAT,
                     List.of(trait(Attributes.ATTACK_DAMAGE, 2)),
                     List.of(trait(Attributes.MOVEMENT_SPEED, -1)),
-                    List.of(Attributes.ATTACK_SPEED, Attributes.SUBMERGED_MINING_SPEED),
+                    List.of(Attributes.ATTACK_SPEED, NutritionAttributes.SUBMERGED_MINING_SPEED.get()),
                     1
             ),
             new Preset(
                     VEGETABLE,
-                    List.of(trait(Attributes.SUBMERGED_MINING_SPEED, 2)),
+                    List.of(trait(NutritionAttributes.SUBMERGED_MINING_SPEED.get(), 2)),
                     List.of(trait(Attributes.MOVEMENT_SPEED, 1)),
-                    List.of(Attributes.BLOCK_BREAK_SPEED, Attributes.LUCK),
+                    List.of(NutritionAttributes.BLOCK_BREAK_SPEED.get(), Attributes.LUCK),
                     1
             ),
             new Preset(
                     FRUIT,
                     List.of(trait(Attributes.ATTACK_SPEED, 2)),
                     List.of(trait(Attributes.LUCK, 1)),
-                    List.of(Attributes.SUBMERGED_MINING_SPEED, Attributes.BLOCK_BREAK_SPEED),
+                    List.of(NutritionAttributes.SUBMERGED_MINING_SPEED.get(), NutritionAttributes.BLOCK_BREAK_SPEED.get()),
                     1
             ),
             new Preset(
                     BREAD,
-                    List.of(trait(Attributes.BLOCK_BREAK_SPEED, 2), trait(Attributes.ARMOR, 1)),
+                    List.of(trait(NutritionAttributes.BLOCK_BREAK_SPEED.get(), 2), trait(Attributes.ARMOR, 1)),
                     List.of(trait(Attributes.ATTACK_DAMAGE, 1)),
                     List.of(Attributes.ATTACK_SPEED, Attributes.MOVEMENT_SPEED, Attributes.ATTACK_KNOCKBACK),
                     1
@@ -101,7 +101,7 @@ public final class FallbackTraits {
             new Preset(
                     SOUP,
                     List.of(trait(Attributes.MAX_HEALTH, 3)),
-                    List.of(trait(Attributes.SUBMERGED_MINING_SPEED, 1)),
+                    List.of(trait(NutritionAttributes.SUBMERGED_MINING_SPEED.get(), 1)),
                     List.of(Attributes.MOVEMENT_SPEED, Attributes.ATTACK_SPEED, Attributes.LUCK),
                     1
             ),
@@ -117,10 +117,10 @@ public final class FallbackTraits {
     private static final List<Keyword> KEYWORDS = List.of(
             keyword("warden", "有益听力", Attributes.ARMOR, 7),
             keyword("dragon", "龙", Attributes.MAX_HEALTH, 11),
-            keyword("wither", "黑色香油", Attributes.SUBMERGED_MINING_SPEED, 5),
+            keyword("wither", "黑色香油", NutritionAttributes.SUBMERGED_MINING_SPEED.get(), 5),
             keyword("elder_guardian", "高级鱼排", Attributes.MOVEMENT_SPEED, 6),
             keyword("nether_star", "下界之星", Attributes.LUCK, 5),
-            keyword("cannoli", "恶龙牌超甜奶油", Attributes.BLOCK_BREAK_SPEED, 21),
+            keyword("cannoli", "恶龙牌超甜奶油", NutritionAttributes.BLOCK_BREAK_SPEED.get(), 21),
             new Keyword("chimera", List.of(
                     labeled(Attributes.ATTACK_SPEED, 14, "跃动野性"),
                     labeled(Attributes.ARMOR_TOUGHNESS, 9, "魔艺祭物")
@@ -129,10 +129,10 @@ public final class FallbackTraits {
                     labeled(Attributes.MOVEMENT_SPEED, 3, "爆浆口感"),
                     labeled(Attributes.MAX_HEALTH, -5, "好恶心啊")
             )),
-            keyword("eggplant", "青井妖精", Attributes.STEP_HEIGHT, 5),
-            keyword("bug", "异种蛋白", Attributes.SUBMERGED_MINING_SPEED, -1),
+            keyword("eggplant", "青井妖精", ForgeMod.STEP_HEIGHT_ADDITION.get(), 5),
+            keyword("bug", "异种蛋白", NutritionAttributes.SUBMERGED_MINING_SPEED.get(), -1),
             keyword("nether", "下界风味", Attributes.KNOCKBACK_RESISTANCE, 3),
-            keyword("enchanted", "精神食粮", Attributes.SNEAKING_SPEED, 4),
+            keyword("enchanted", "精神食粮", NutritionAttributes.SNEAKING_SPEED.get(), 4),
             keyword("golden", "金", Attributes.ARMOR, 5),
             new Keyword("chocolate", List.of(
                     labeled(Attributes.ATTACK_KNOCKBACK, 3, "神经兴奋"),
@@ -141,18 +141,18 @@ public final class FallbackTraits {
             new Keyword("ascension", List.of(
                     labeled(Attributes.ATTACK_DAMAGE, 10, "亚当"),
                     labeled(Attributes.MOVEMENT_SPEED, 10, "夏娃"),
-                    labeled(Attributes.SAFE_FALL_DISTANCE, -10, "该隐"),
+                    labeled(NutritionAttributes.SAFE_FALL_DISTANCE.get(), -10, "该隐"),
                     labeled(Attributes.MAX_HEALTH, 10, "亚伯"),
                     labeled(Attributes.ARMOR_TOUGHNESS, 10, "挪亚"),
-                    labeled(Attributes.BLOCK_BREAK_SPEED, 10, "亚伯拉罕"),
+                    labeled(NutritionAttributes.BLOCK_BREAK_SPEED.get(), 10, "亚伯拉罕"),
                     labeled(Attributes.ATTACK_KNOCKBACK, 10, "雅各"),
-                    labeled(Attributes.STEP_HEIGHT, 10, "约瑟"),
+                    labeled(ForgeMod.STEP_HEIGHT_ADDITION.get(), 10, "约瑟"),
                     labeled(Attributes.LUCK, 10, "摩西")
             )),
             keyword("poison", "毒害", Attributes.ATTACK_SPEED, -4),
             keyword("unholy", "亵渎", Attributes.MOVEMENT_SPEED, -5),
             new Keyword("goodberry", List.of(
-                    labeled(Attributes.BLOCK_BREAK_SPEED, 3, "天赐"),
+                    labeled(NutritionAttributes.BLOCK_BREAK_SPEED.get(), 3, "天赐"),
                     labeled(Attributes.ATTACK_KNOCKBACK, 2, "怡口")
             )),
             keyword("hydra", "生生不息", Attributes.MAX_HEALTH, 8),
@@ -162,12 +162,12 @@ public final class FallbackTraits {
                     labeled(Attributes.ATTACK_SPEED, 6, "圣灵")
             )),
             new Keyword("orcas", List.of(
-                    labeled(Attributes.SUBMERGED_MINING_SPEED, 4, "鲸霸天下"),
+                    labeled(NutritionAttributes.SUBMERGED_MINING_SPEED.get(), 4, "鲸霸天下"),
                     labeled(Attributes.ATTACK_KNOCKBACK, 3, "杀鲸霸拳")
             )),
-            keyword("eden", "伊甸", Attributes.STEP_HEIGHT, 6),
+            keyword("eden", "伊甸", ForgeMod.STEP_HEIGHT_ADDITION.get(), 6),
             new Keyword("ice_cream", List.of(
-                    labeled(Attributes.BLOCK_BREAK_SPEED, 4, "冰凉"),
+                    labeled(NutritionAttributes.BLOCK_BREAK_SPEED.get(), 4, "冰凉"),
                     labeled(Attributes.MOVEMENT_SPEED, 3, "解暑")
             )),
             keyword("shrimp", "虾", Attributes.ARMOR, 2),
@@ -176,15 +176,15 @@ public final class FallbackTraits {
             keyword("ruby", "赤红如血", Attributes.MAX_HEALTH, 6)
     );
 
-    private static Keyword keyword(String key, String label, Holder<Attribute> attribute, int level) {
+    private static Keyword keyword(String key, String label, Attribute attribute, int level) {
         return new Keyword(key, List.of(labeled(attribute, level, label)));
     }
 
-    private static DishTrait labeled(Holder<Attribute> attribute, int level, String label) {
+    private static DishTrait labeled(Attribute attribute, int level, String label) {
         return new DishTrait(attribute, level, false, false, label, 0L);
     }
 
-    private static DishTrait trait(Holder<Attribute> attribute, int level) {
+    private static DishTrait trait(Attribute attribute, int level) {
         return new DishTrait(attribute, level, false);
     }
 
@@ -213,7 +213,7 @@ public final class FallbackTraits {
             return List.of();
         }
         ItemStack stack = new ItemStack(item);
-        FoodProperties food = stack.get(DataComponents.FOOD);
+        FoodProperties food = item.getFoodProperties();
         if (food == null) {
             return List.of();
         }
@@ -270,7 +270,7 @@ public final class FallbackTraits {
 
         List<DishTrait> result = new ArrayList<>();
         for (int i = 0; i < preset.draw(); i++) {
-            Holder<Attribute> attribute = preset.pool().get(random.nextInt(preset.pool().size()));
+            Attribute attribute = preset.pool().get(random.nextInt(preset.pool().size()));
             result.add(new DishTrait(attribute, Math.max(1, level), false));
         }
         return result;

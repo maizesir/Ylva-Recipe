@@ -7,17 +7,14 @@ import com.ylva.recipe.trait.TraitConfig;
 import com.ylva.recipe.trait.TraitFlavor;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -29,7 +26,7 @@ import java.util.List;
  * <p>默认只显示一行斜体提示；按住 Shift 展开营养值与词条。
  * 词条行只有【形态描述】使用正负对应的颜色，等级绝对值超过 5 时整行改用该颜色。</p>
  */
-@EventBusSubscriber(modid = YlvaRecipe.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = YlvaRecipe.MODID, value = Dist.CLIENT)
 public final class TraitTooltipEvents {
     /** 等级绝对值超过该值时，整行使用形态颜色。 */
     private static final int FULL_COLOR_THRESHOLD = 5;
@@ -40,7 +37,8 @@ public final class TraitTooltipEvents {
     @SubscribeEvent
     public static void onItemTooltip(ItemTooltipEvent event) {
         ItemStack stack = event.getItemStack();
-        if (!stack.has(DataComponents.FOOD)) {
+        FoodProperties food = stack.getItem().getFoodProperties();
+        if (food == null) {
             return;
         }
 
@@ -51,10 +49,6 @@ public final class TraitTooltipEvents {
         }
 
         List<DishTrait> traits = TraitConfig.traitsFor(stack);
-        FoodProperties food = stack.get(DataComponents.FOOD);
-        if (food == null) {
-            return;
-        }
         double nutrition = NutritionCalculator.calculate(food, traits);
         tooltip.add(Component.literal("营养值：" + formatNumber(nutrition))
                 .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
@@ -95,7 +89,7 @@ public final class TraitTooltipEvents {
         }
 
         MutableComponent description = Component.literal("")
-                .append(Component.translatable(trait.attribute().value().getDescriptionId()))
+                .append(Component.translatable(trait.attribute().getDescriptionId()))
                 .append(Component.literal(" Lv." + trait.level()));
         description.withStyle(fullColor ? color : ChatFormatting.GRAY);
 

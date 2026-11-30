@@ -7,11 +7,11 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.crafting.RecipeManager;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.server.ServerLifecycleHooks;
+import net.minecraftforge.event.AddReloadListenerEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.server.ServerLifecycleHooks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,7 +23,7 @@ import org.slf4j.LoggerFactory;
  * <p>这里的任何异常都不能抛出去：监听器位于数据包重载流程中，
  * 一旦异常逃逸会导致 tags 与 recipes 全部停留在未加载状态。</p>
  */
-@EventBusSubscriber(modid = YlvaRecipe.MODID)
+@Mod.EventBusSubscriber(modid = YlvaRecipe.MODID)
 public final class CookingPotCompat {
     private static final Logger LOGGER = LoggerFactory.getLogger("ylva_recipe");
 

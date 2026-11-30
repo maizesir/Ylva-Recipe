@@ -1,7 +1,5 @@
 package com.ylva.recipe.trait;
 
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -9,7 +7,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -19,7 +16,7 @@ import java.util.Map;
 /**
  * 成品词条快照。
  *
- * <p>制作时把实际使用食材的词条求和，写入成品的 {@code custom_data}；
+ * <p>制作时把实际使用食材的词条求和，写入成品的 NBT；
  * 同一食物用不同食材做出来会带有不同词条。</p>
  *
  * <p>存储格式为列表，每条包含属性、等级、额外标记、自定义名称与过期时间，
@@ -51,11 +48,11 @@ public final class CraftedTraits {
                 return;
             }
         }
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.put(KEY, toTag(traits)));
+        stack.getOrCreateTag().put(KEY, toTag(traits));
     }
 
     /** 追加一条额外词条；保留物品原有的基础词条，同名额外词条先移除避免叠加。 */
-    public static void appendBonus(ItemStack stack, Holder<Attribute> attribute, int level,
+    public static void appendBonus(ItemStack stack, Attribute attribute, int level,
                                    String label, long expiresAt) {
         if (stack.isEmpty()) {
             return;
@@ -65,7 +62,7 @@ public final class CraftedTraits {
         if (existing != null) {
             merged = new ArrayList<>(existing);
         } else {
-            // 没有组件时，以物品的默认词条为基础，避免只剩额外词条
+            // 没有词条时，以物品的默认词条为基础，避免只剩额外词条
             ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
             merged = new ArrayList<>(TraitConfig.traitsFor(itemId));
         }
@@ -77,7 +74,7 @@ public final class CraftedTraits {
     private static ListTag toTag(List<DishTrait> traits) {
         ListTag list = new ListTag();
         for (DishTrait trait : traits) {
-            ResourceLocation id = BuiltInRegistries.ATTRIBUTE.getKey(trait.attribute().value());
+            ResourceLocation id = BuiltInRegistries.ATTRIBUTE.getKey(trait.attribute());
             if (id == null) {
                 continue;
             }
@@ -103,18 +100,13 @@ public final class CraftedTraits {
      *
      * <p>返回的列表是不可变的，调用方可以直接持有。</p>
      */
-    @SuppressWarnings("deprecation") // getUnsafe 只读访问，避免每次深拷贝整棵 NBT
     public static List<DishTrait> read(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null || !data.contains(KEY)) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.contains(KEY)) {
             return null;
         }
 
-        Tag raw = data.getUnsafe().get(KEY);
-        if (raw == null) {
-            return null;
-        }
-
+        Tag raw = tag.get(KEY);
         List<DishTrait> traits;
         if (raw instanceof ListTag list) {
             traits = fromList(list);
@@ -130,15 +122,15 @@ public final class CraftedTraits {
         List<DishTrait> traits = new ArrayList<>();
         for (int i = 0; i < list.size(); i++) {
             CompoundTag entry = list.getCompound(i);
-            Holder<Attribute> holder = resolveAttribute(entry.getString("attr"));
+            Attribute attribute = resolveAttribute(entry.getString("attr"));
             int level = entry.getInt("level");
-            if (holder == null || level == 0) {
+            if (attribute == null || level == 0) {
                 continue;
             }
             boolean bonus = entry.getBoolean("bonus");
             String label = entry.getString("label");
             long expiresAt = entry.contains("expires") ? entry.getLong("expires") : 0L;
-            traits.add(new DishTrait(holder, level, bonus, bonus, label, expiresAt));
+            traits.add(new DishTrait(attribute, level, bonus, bonus, label, expiresAt));
         }
         return traits;
     }
@@ -147,28 +139,27 @@ public final class CraftedTraits {
     private static List<DishTrait> fromLegacyMap(CompoundTag map) {
         List<DishTrait> traits = new ArrayList<>();
         for (String key : map.getAllKeys()) {
-            Holder<Attribute> holder = resolveAttribute(key);
-            if (holder == null) {
+            Attribute attribute = resolveAttribute(key);
+            if (attribute == null) {
                 continue;
             }
             int level = map.getInt(key);
             if (level != 0) {
-                traits.add(new DishTrait(holder, level, false));
+                traits.add(new DishTrait(attribute, level, false));
             }
         }
         return traits;
     }
 
-    private static Holder<Attribute> resolveAttribute(String id) {
+    private static Attribute resolveAttribute(String id) {
         ResourceLocation location = ResourceLocation.tryParse(id);
         if (location == null) {
             return null;
         }
-        Attribute attribute = BuiltInRegistries.ATTRIBUTE.get(location);
-        return attribute == null ? null : BuiltInRegistries.ATTRIBUTE.wrapAsHolder(attribute);
+        return BuiltInRegistries.ATTRIBUTE.get(location);
     }
 
-    /** 移除成品上已经过期的词条；返回是否发生了改动。全部过期时连同组件一起清掉。 */
+    /** 移除成品上已经过期的词条；返回是否发生了改动。全部过期时连同词条一起清掉。 */
     public static boolean purgeExpired(ItemStack stack) {
         List<DishTrait> traits = read(stack);
         if (traits == null) {
@@ -187,27 +178,27 @@ public final class CraftedTraits {
         if (!changed) {
             return false;
         }
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
-            if (valid.isEmpty()) {
-                tag.remove(KEY);
-            } else {
-                tag.put(KEY, toTag(valid));
-            }
-        });
-        // 组件变空时直接摘掉，保证与从未携带词条的普通菜品完全一致（可堆叠）
+
+        CompoundTag tag = stack.getTag();
+        if (tag == null) {
+            return false;
+        }
         if (valid.isEmpty()) {
-            CustomData remaining = stack.get(DataComponents.CUSTOM_DATA);
-            if (remaining != null && remaining.copyTag().isEmpty()) {
-                stack.remove(DataComponents.CUSTOM_DATA);
-            }
+            tag.remove(KEY);
+        } else {
+            tag.put(KEY, toTag(valid));
+        }
+        // 没有其它数据时直接摘掉整个 NBT，保证与从未携带词条的普通菜品完全一致（可堆叠）
+        if (tag.isEmpty()) {
+            stack.setTag(null);
         }
         return true;
     }
 
     /** 收集一组食材的词条总和；同一属性合并时按最终等级选择最接近的名称。 */
     public static List<DishTrait> sum(Iterable<ItemStack> stacks) {
-        Map<Holder<Attribute>, Integer> totals = new LinkedHashMap<>();
-        Map<Holder<Attribute>, List<TraitLabels.Candidate>> candidates = new LinkedHashMap<>();
+        Map<Attribute, Integer> totals = new LinkedHashMap<>();
+        Map<Attribute, List<TraitLabels.Candidate>> candidates = new LinkedHashMap<>();
         long now = System.currentTimeMillis();
 
         for (ItemStack stack : stacks) {

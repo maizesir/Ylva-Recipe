@@ -3,7 +3,6 @@ package com.ylva.recipe.nutrition;
 import com.ylva.recipe.attribute.NutritionAttributes;
 import com.ylva.recipe.trait.DishTrait;
 import com.ylva.recipe.trait.TraitConfig;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 
@@ -14,8 +13,8 @@ import java.util.List;
  *
  * <p>基础值 = 饥饿值 * 1.5 + 饱和度 * 2。</p>
  *
- * <p>1.20.5 起 {@link FoodProperties#saturation()} 返回的已经是实际饱和度
- * （饥饿值 * 饱和倍率 * 2），这里直接使用，不再二次换算。</p>
+ * <p>1.20.1 的 {@link FoodProperties#getSaturationModifier()} 是饱和倍率而不是实际饱和度，
+ * 这里按原版 {@code FoodData#eat} 的算法换算：实际饱和度 = 饥饿值 * 倍率 * 2。</p>
  *
  * <p>规则 1：饱和度 > 饥饿值 * 1.8 时，忽略饥饿值部分，基础值再减半。</p>
  *
@@ -32,7 +31,7 @@ public final class NutritionCalculator {
     }
 
     public static double calculate(ItemStack stack) {
-        FoodProperties food = stack.get(DataComponents.FOOD);
+        FoodProperties food = stack.getFoodProperties(null);
         if (food == null) {
             return 0.0D;
         }
@@ -59,7 +58,7 @@ public final class NutritionCalculator {
             if (trait.expired(now)) {
                 continue;
             }
-            if (trait.attribute().value() == NutritionAttributes.NUTRITION_BOOST.get()) {
+            if (trait.attribute() == NutritionAttributes.NUTRITION_BOOST.get()) {
                 boost += trait.level();
             }
         }
@@ -67,8 +66,8 @@ public final class NutritionCalculator {
     }
 
     public static double calculate(FoodProperties food) {
-        double hunger = food.nutrition();
-        double saturation = food.saturation();
+        double hunger = food.getNutrition();
+        double saturation = hunger * (double) food.getSaturationModifier() * 2.0D;
 
         double base;
         if (saturation > hunger * HIGH_SATURATION_RATIO) {

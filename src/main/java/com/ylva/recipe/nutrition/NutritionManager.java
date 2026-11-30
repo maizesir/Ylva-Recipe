@@ -2,7 +2,8 @@ package com.ylva.recipe.nutrition;
 
 import com.ylva.recipe.YlvaRecipe;
 import com.ylva.recipe.attribute.NutritionAttributes;
-import com.ylva.recipe.attachment.NutritionAttachments;
+import com.ylva.recipe.capability.ModCapabilities;
+import com.ylva.recipe.capability.NutritionProvider;
 import com.ylva.recipe.trait.DishTrait;
 import com.ylva.recipe.trait.TraitConfig;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -15,17 +16,21 @@ import net.minecraft.world.item.ItemStack;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public final class NutritionManager {
     /** 把配置文件中的基础上限映射到属性上的修饰符 id。 */
-    public static final ResourceLocation CONFIG_MAX_MODIFIER_ID =
-            ResourceLocation.fromNamespaceAndPath(YlvaRecipe.MODID, "config_max_nutrition");
+    private static final UUID CONFIG_MAX_MODIFIER_ID =
+            UUID.fromString("3f6c1a2e-9b04-4d1a-8f7e-5c2b1d0a6e47");
+    private static final String CONFIG_MAX_MODIFIER_NAME = YlvaRecipe.MODID + ":config_max_nutrition";
 
     private NutritionManager() {
     }
 
     public static NutritionData data(Player player) {
-        return player.getData(NutritionAttachments.NUTRITION);
+        return player.getCapability(ModCapabilities.NUTRITION)
+                .map(NutritionProvider::data)
+                .orElseGet(NutritionData::new);
     }
 
     public static double get(Player player) {
@@ -43,7 +48,7 @@ public final class NutritionManager {
     }
 
     public static double getMax(Player player) {
-        AttributeInstance attribute = player.getAttribute(NutritionAttributes.MAX_NUTRITION);
+        AttributeInstance attribute = player.getAttribute(NutritionAttributes.MAX_NUTRITION.get());
         return attribute == null ? NutritionAttributes.DEFAULT_MAX_NUTRITION : attribute.getValue();
     }
 
@@ -67,7 +72,7 @@ public final class NutritionManager {
         }
         Map<String, Integer> snapshot = new LinkedHashMap<>();
         for (DishTrait trait : traits) {
-            ResourceLocation id = BuiltInRegistries.ATTRIBUTE.getKey(trait.attribute().value());
+            ResourceLocation id = BuiltInRegistries.ATTRIBUTE.getKey(trait.attribute());
             if (id != null) {
                 snapshot.put(id.toString(), trait.level());
             }
@@ -88,7 +93,7 @@ public final class NutritionManager {
      * 数据包/命令/其他 mod 添加的修饰符仍然照常叠加。
      */
     public static void applyConfigMaxModifier(Player player, double configuredMax) {
-        AttributeInstance attribute = player.getAttribute(NutritionAttributes.MAX_NUTRITION);
+        AttributeInstance attribute = player.getAttribute(NutritionAttributes.MAX_NUTRITION.get());
         if (attribute == null) {
             return;
         }
@@ -98,8 +103,9 @@ public final class NutritionManager {
         if (Math.abs(delta) > 1.0E-6D) {
             attribute.addTransientModifier(new AttributeModifier(
                     CONFIG_MAX_MODIFIER_ID,
+                    CONFIG_MAX_MODIFIER_NAME,
                     delta,
-                    AttributeModifier.Operation.ADD_VALUE
+                    AttributeModifier.Operation.ADDITION
             ));
         }
 

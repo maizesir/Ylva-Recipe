@@ -1,9 +1,8 @@
 package com.ylva.recipe.trait;
 
+import com.ylva.recipe.YlvaRecipe;
 import com.ylva.recipe.compat.ServingItems;
 import com.ylva.recipe.config.YlvaConfig;
-import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -12,10 +11,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.neoforged.neoforge.common.crafting.ICustomIngredient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -41,10 +38,7 @@ import java.util.Set;
 public final class TraitConfig {
     private static final Logger LOGGER = LoggerFactory.getLogger("ylva_recipe");
 
-    private static final ResourceLocation COOKING_POT_TYPE =
-            ResourceLocation.fromNamespaceAndPath("farmersdelight", "cooking");
-    private static final ResourceLocation CUTTING_BOARD_TYPE =
-            ResourceLocation.fromNamespaceAndPath("farmersdelight", "cutting");
+    private static final ResourceLocation CUTTING_BOARD_TYPE = new ResourceLocation("farmersdelight", "cutting");
     /** 产物继续作为其他配方输入时的最大解析轮数。 */
     private static final int MAX_NESTED_ROUNDS = 4;
 
@@ -56,13 +50,35 @@ public final class TraitConfig {
 
     /** 旧配置里写错的生兔肉 ID，解析时自动纠正。 */
     private static final Map<ResourceLocation, ResourceLocation> ITEM_ALIASES = Map.of(
-            ResourceLocation.parse("minecraft:raw_rabbit"), ResourceLocation.parse("minecraft:rabbit")
+            new ResourceLocation("minecraft", "raw_rabbit"), new ResourceLocation("minecraft", "rabbit")
+    );
+
+    /**
+     * 1.21 才有的属性 ID 在 1.20.1 不存在，解析时映射到本模组属性或 Forge 属性。
+     *
+     * <p>这样从 1.21 版本搬过来的配置与存档不会静默丢掉词条。</p>
+     */
+    private static final Map<ResourceLocation, ResourceLocation> ATTRIBUTE_ALIASES = Map.of(
+            new ResourceLocation("minecraft", "player.block_break_speed"),
+            new ResourceLocation(YlvaRecipe.MODID, "block_break_speed"),
+            new ResourceLocation("minecraft", "player.submerged_mining_speed"),
+            new ResourceLocation(YlvaRecipe.MODID, "submerged_mining_speed"),
+            new ResourceLocation("minecraft", "player.sneaking_speed"),
+            new ResourceLocation(YlvaRecipe.MODID, "sneaking_speed"),
+            new ResourceLocation("minecraft", "generic.safe_fall_distance"),
+            new ResourceLocation(YlvaRecipe.MODID, "safe_fall_distance"),
+            new ResourceLocation("minecraft", "player.entity_interaction_range"),
+            new ResourceLocation("forge", "entity_reach"),
+            new ResourceLocation("minecraft", "player.block_interaction_range"),
+            new ResourceLocation("forge", "block_reach"),
+            new ResourceLocation("minecraft", "generic.step_height"),
+            new ResourceLocation("forge", "step_height_addition")
     );
 
     private static volatile Map<ResourceLocation, List<DishTrait>> traits = Map.of();
     private static volatile Map<ResourceLocation, List<DishTrait>> overrides = Map.of();
     private static volatile Map<ResourceLocation, List<DishTrait>> dynamicTraits = Map.of();
-    private static volatile Set<Holder<Attribute>> trackedAttributes = Set.of();
+    private static volatile Set<Attribute> trackedAttributes = Set.of();
 
     private static volatile double multiComponentBeta = 0.2D;
     private static volatile int modSmoothCenter = 50;
@@ -95,7 +111,7 @@ public final class TraitConfig {
     public static void reload() {
         Map<ResourceLocation, List<DishTrait>> parsed = new HashMap<>();
         Map<ResourceLocation, List<DishTrait>> parsedOverrides = new HashMap<>();
-        Set<Holder<Attribute>> attributes = new HashSet<>(TraitFlavor.builtinAttributes());
+        Set<Attribute> attributes = new HashSet<>(TraitFlavor.builtinAttributes());
 
         for (String raw : YlvaConfig.foodTraits()) {
             ParsedTrait parsedTrait = parse(raw);
@@ -130,21 +146,22 @@ public final class TraitConfig {
     /**
      * 扫描配方，把输入食材的词条按数量求和，作为产物的词条。
      *
-     * <p>覆盖农夫乐事的厨锅配方，以及普通的有序/无序合成配方。
+     * <p>遍历所有配方（跳过 {@code isSpecial()} 的动态配方），不限定配方类型，
+     * 因此模组自定义的烹饪/切割/合成机器都能参与推导。
+     * 产物必须是食物、会被砧板切开的方块食物，或分盘方块，否则忽略。
      * 配置文件中已有的词条优先，不会被覆盖；支持产物继续作为其他配方输入的嵌套情况。</p>
      */
     public static void rebuildDynamicTraits(RecipeManager recipeManager) {
         ServingItems.rebuild();
 
-        Collection<RecipeHolder<?>> allRecipes = recipeManager.getRecipes();
+        Collection<Recipe<?>> allRecipes = recipeManager.getRecipes();
         // 配方类型只有十几种，按实例缓存分类结果，避免每个配方都做一次注册表反查
         Map<RecipeType<?>, Boolean> cuttableTypes = new IdentityHashMap<>();
 
-        // 派、蛋糕这类方块食物本身没有 FOOD 组件，但会被砧板切开；
+        // 派、蛋糕这类方块食物本身没有食物属性，但会被砧板切开；
         // 先收集砧板配方的输入，让它们也参与词条推导。
         Set<ResourceLocation> cuttingInputs = new HashSet<>();
-        for (RecipeHolder<?> holder : allRecipes) {
-            Recipe<?> recipe = holder.value();
+        for (Recipe<?> recipe : allRecipes) {
             if (!cuttableTypes.computeIfAbsent(recipe.getType(), TraitConfig::isCuttingRecipe)) {
                 continue;
             }
@@ -153,13 +170,12 @@ public final class TraitConfig {
                     collectIngredientIds(ingredient, cuttingInputs);
                 }
             } catch (RuntimeException ignored) {
-                // 自定义 ingredient 解析失败时跳过
+                // 无法解析的 ingredient 跳过
             }
         }
 
         List<DynamicRecipe> recipes = new ArrayList<>();
-        for (RecipeHolder<?> holder : allRecipes) {
-            Recipe<?> recipe = holder.value();
+        for (Recipe<?> recipe : allRecipes) {
             // 动态配方没有固定产物，跳过
             if (recipe.isSpecial()) {
                 continue;
@@ -170,12 +186,13 @@ public final class TraitConfig {
                     continue;
                 }
                 ResourceLocation outputId = BuiltInRegistries.ITEM.getKey(output.getItem());
-                if (!output.has(DataComponents.FOOD)
+                if (!isFood(output)
                         && !cuttingInputs.contains(outputId)
                         && !ServingItems.isServingBlock(output.getItem())) {
                     continue;
                 }
-                recipes.add(new DynamicRecipe(recipe, outputId));
+                // 配料只取一次：推导要跑多轮，重复调用会放大开销
+                recipes.add(new DynamicRecipe(recipe, outputId, recipe.getIngredients()));
             } catch (RuntimeException ignored) {
                 // 部分配方实现依赖 registries 或结构特殊，跳过即可
             }
@@ -196,9 +213,9 @@ public final class TraitConfig {
                     continue;
                 }
                 try {
-                    Map<Holder<Attribute>, Integer> merged = new LinkedHashMap<>();
-                    Map<Holder<Attribute>, List<TraitLabels.Candidate>> labels = new LinkedHashMap<>();
-                    for (Ingredient ingredient : entry.recipe().getIngredients()) {
+                    Map<Attribute, Integer> merged = new LinkedHashMap<>();
+                    Map<Attribute, List<TraitLabels.Candidate>> labels = new LinkedHashMap<>();
+                    for (Ingredient ingredient : entry.ingredients()) {
                         for (DishTrait trait : ingredientTraits(ingredient, computed)) {
                             merged.merge(trait.attribute(), trait.level(), Integer::sum);
                             if (!trait.label().isEmpty()) {
@@ -234,43 +251,32 @@ public final class TraitConfig {
         FallbackTraits.invalidate();
     }
 
-    private record DynamicRecipe(Recipe<?> recipe, ResourceLocation outputId) {
+    private record DynamicRecipe(Recipe<?> recipe, ResourceLocation outputId, List<Ingredient> ingredients) {
     }
 
     private static boolean isCuttingRecipe(RecipeType<?> type) {
         return CUTTING_BOARD_TYPE.equals(BuiltInRegistries.RECIPE_TYPE.getKey(type));
     }
 
+    /** 1.20.1 用 Item#getFoodProperties 判断是否为食物。 */
+    private static boolean isFood(ItemStack stack) {
+        return stack.getItem().getFoodProperties() != null;
+    }
+
     /** 收集一条 ingredient 涉及的所有物品 ID，用于判断哪些方块食物会被砧板切开。 */
     private static void collectIngredientIds(Ingredient ingredient, Set<ResourceLocation> target) {
-        if (ingredient.isCustom()) {
-            ICustomIngredient custom = ingredient.getCustomIngredient();
-            if (custom == null) {
-                return;
-            }
-            try {
-                for (ItemStack stack : custom.getItems().toList()) {
-                    if (!stack.isEmpty()) {
-                        target.add(BuiltInRegistries.ITEM.getKey(stack.getItem()));
-                    }
-                }
-            } catch (RuntimeException ignored) {
-                // 无法展开的自定义 ingredient
-            }
-            return;
-        }
-
         for (ItemStack stack : ingredient.getItems()) {
             if (!stack.isEmpty()) {
                 target.add(BuiltInRegistries.ITEM.getKey(stack.getItem()));
             }
         }
 
-        for (Ingredient.Value value : ingredient.getValues()) {
+        for (Ingredient.Value value : valuesOf(ingredient)) {
             if (value instanceof Ingredient.TagValue tagValue) {
-                var named = BuiltInRegistries.ITEM.getTag(tagValue.tag());
+                TagKey<Item> tag = ((com.ylva.recipe.mixin.TagValueAccessor) (Object) tagValue).ylva$tag();
+                var named = BuiltInRegistries.ITEM.getTag(tag);
                 if (named.isPresent()) {
-                    for (Holder<Item> holder : named.get()) {
+                    for (var holder : named.get()) {
                         target.add(BuiltInRegistries.ITEM.getKey(holder.value()));
                     }
                 }
@@ -286,28 +292,6 @@ public final class TraitConfig {
      */
     private static List<DishTrait> ingredientTraits(Ingredient ingredient,
                                                     Map<ResourceLocation, List<DishTrait>> computed) {
-        // 自定义 ingredient 不能调用 getItems()，否则会抛 "Cannot retrieve values from custom ingredient!"
-        if (ingredient.isCustom()) {
-            ICustomIngredient custom = ingredient.getCustomIngredient();
-            if (custom == null) {
-                return List.of();
-            }
-            try {
-                for (ItemStack stack : custom.getItems().toList()) {
-                    if (stack.isEmpty()) {
-                        continue;
-                    }
-                    List<DishTrait> found = lookupTraits(stack.getItem(), computed);
-                    if (!found.isEmpty()) {
-                        return found;
-                    }
-                }
-            } catch (RuntimeException ignored) {
-                // 无法展开的自定义 ingredient，直接跳过
-            }
-            return List.of();
-        }
-
         for (ItemStack stack : ingredient.getItems()) {
             if (stack.isEmpty()) {
                 continue;
@@ -318,11 +302,12 @@ public final class TraitConfig {
             }
         }
 
-        for (Ingredient.Value value : ingredient.getValues()) {
+        for (Ingredient.Value value : valuesOf(ingredient)) {
             if (value instanceof Ingredient.TagValue tagValue) {
-                var named = BuiltInRegistries.ITEM.getTag(tagValue.tag());
+                TagKey<Item> tag = ((com.ylva.recipe.mixin.TagValueAccessor) (Object) tagValue).ylva$tag();
+                var named = BuiltInRegistries.ITEM.getTag(tag);
                 if (named.isPresent()) {
-                    for (Holder<Item> holder : named.get()) {
+                    for (var holder : named.get()) {
                         List<DishTrait> found = lookupTraits(holder.value(), computed);
                         if (!found.isEmpty()) {
                             return found;
@@ -330,13 +315,21 @@ public final class TraitConfig {
                     }
                 }
                 // 标签为空（例如 c:crops/rice 没有成功加载）时，按标签路径末尾的物品名兜底
-                List<DishTrait> guessed = guessFromTag(tagValue.tag());
+                List<DishTrait> guessed = guessFromTag(tag);
                 if (!guessed.isEmpty()) {
                     return guessed;
                 }
             }
         }
         return List.of();
+    }
+
+    /**
+     * 1.20.1 的 Ingredient 没有公开 values 字段，通过 {@code IngredientAccessor} mixin 读取，
+     * 这样标签兜底逻辑可以和 1.21 版本保持一致。
+     */
+    private static Ingredient.Value[] valuesOf(Ingredient ingredient) {
+        return ((com.ylva.recipe.mixin.IngredientAccessor) (Object) ingredient).ylva$values();
     }
 
     /**
@@ -354,8 +347,7 @@ public final class TraitConfig {
         }
         for (String namespace : FALLBACK_NAMESPACES) {
             for (String suffix : FALLBACK_SUFFIXES) {
-                List<DishTrait> found = traits.get(
-                        ResourceLocation.fromNamespaceAndPath(namespace, name + suffix));
+                List<DishTrait> found = traits.get(new ResourceLocation(namespace, name + suffix));
                 if (found != null && !found.isEmpty()) {
                     return found;
                 }
@@ -425,13 +417,12 @@ public final class TraitConfig {
                 }
             }
         }
-        Attribute attribute = BuiltInRegistries.ATTRIBUTE.get(attributeId);
+        Attribute attribute = resolveAttribute(attributeId);
         if (attribute == null) {
             return null;
         }
 
-        Holder<Attribute> holder = BuiltInRegistries.ATTRIBUTE.wrapAsHolder(attribute);
-        return new ParsedTrait(item, new DishTrait(holder, level, special), override);
+        return new ParsedTrait(item, new DishTrait(attribute, level, special), override);
     }
 
     /**
@@ -473,7 +464,7 @@ public final class TraitConfig {
             return override;
         }
 
-        Map<Holder<Attribute>, DishTrait> merged = new LinkedHashMap<>();
+        Map<Attribute, DishTrait> merged = new LinkedHashMap<>();
         for (DishTrait trait : base) {
             merged.put(trait.attribute(), trait);
         }
@@ -495,13 +486,23 @@ public final class TraitConfig {
             if (id == null) {
                 return;
             }
-            Attribute attribute = BuiltInRegistries.ATTRIBUTE.get(id);
+            Attribute attribute = resolveAttribute(id);
             if (attribute == null || level == 0) {
                 return;
             }
-            traits.add(new DishTrait(BuiltInRegistries.ATTRIBUTE.wrapAsHolder(attribute), level, false));
+            traits.add(new DishTrait(attribute, level, false));
         });
         return List.copyOf(traits);
+    }
+
+    /** 解析属性 ID，找不到时回退到 1.21 属性别名表。 */
+    private static Attribute resolveAttribute(ResourceLocation id) {
+        Attribute attribute = BuiltInRegistries.ATTRIBUTE.get(id);
+        if (attribute != null) {
+            return attribute;
+        }
+        ResourceLocation alias = ATTRIBUTE_ALIASES.get(id);
+        return alias == null ? null : BuiltInRegistries.ATTRIBUTE.get(alias);
     }
 
     /** 该物品是否在配置中被完整定义（这类物品不会被素材继承覆盖）。 */
@@ -542,7 +543,7 @@ public final class TraitConfig {
         return traitsFor(BuiltInRegistries.ITEM.getKey(stack.getItem()));
     }
 
-    public static Set<Holder<Attribute>> trackedAttributes() {
+    public static Set<Attribute> trackedAttributes() {
         return trackedAttributes;
     }
 

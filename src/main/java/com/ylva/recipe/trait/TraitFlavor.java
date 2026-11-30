@@ -1,6 +1,5 @@
 package com.ylva.recipe.trait;
 
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -28,23 +27,23 @@ public enum TraitFlavor {
             "无聊", "比较罕见", "罕见", "稀有", "特别稀有", "极稀有"),
     ARMOR("minecraft:generic.armor", "弹性",
             "没有弹性", "稍有弹性", "粘弹", "软弹", "可拉伸", "无限拉伸"),
-    BLOCK_BREAK_SPEED("minecraft:player.block_break_speed", "甜度",
+    BLOCK_BREAK_SPEED("ylva_recipe:block_break_speed", "甜度",
             "苦", "有点甜", "甜", "很甜", "超甜", "糖分炸弹"),
-    ENTITY_INTERACTION_RANGE("minecraft:player.entity_interaction_range", "外观",
+    ENTITY_INTERACTION_RANGE("forge:entity_reach", "外观",
             "不起眼", "有点在意", "很在意", "美观", "有美感", "好看死了"),
-    SNEAKING_SPEED("minecraft:player.sneaking_speed", "口味",
+    SNEAKING_SPEED("ylva_recipe:sneaking_speed", "口味",
             "清淡", "味道独特", "奶油味", "醇厚", "浓郁", "丝般口感"),
     ATTACK_KNOCKBACK("minecraft:generic.attack_knockback", "浓度",
             "低浓度", "稍浓", "浓", "非常浓", "特浓", "浓缩", "超特浓缩"),
-    STEP_HEIGHT("minecraft:generic.step_height", "细腻度",
+    STEP_HEIGHT("forge:step_height_addition", "细腻度",
             "很粗糙", "粗糙", "细致", "细腻", "非常细腻", "极细腻"),
-    BLOCK_INTERACTION_RANGE("minecraft:player.block_interaction_range", "色彩",
+    BLOCK_INTERACTION_RANGE("forge:block_reach", "色彩",
             "暗色", "淡色", "彩色", "鲜艳", "很鲜艳", "万色"),
-    SUBMERGED_MINING_SPEED("minecraft:player.submerged_mining_speed", "维生素",
+    SUBMERGED_MINING_SPEED("ylva_recipe:submerged_mining_speed", "维生素",
             "有害物质", "微量维生素", "少量维生素", "中量维生素", "大量维生素", "丰富维生素", "维生素的宝库"),
     KNOCKBACK_RESISTANCE("minecraft:generic.knockback_resistance", "口感",
             "松软", "酥脆", "微脆", "爽脆", "嘎嘣脆", "硬又脆"),
-    SAFE_FALL_DISTANCE("minecraft:generic.safe_fall_distance", "刺激程度",
+    SAFE_FALL_DISTANCE("ylva_recipe:safe_fall_distance", "刺激程度",
             "不刺激", "稍微刺激", "刺激", "很刺激", "特别刺激", "刺激到恐怖"),
     LUCK("minecraft:generic.luck", "光泽度",
             "磨砂", "光泽一般", "光滑", "光亮", "靓丽光泽", "迷人的光泽"),
@@ -130,8 +129,8 @@ public enum TraitFlavor {
         return tiers[Math.min(index, tiers.length - 1)];
     }
 
-    public static String flavorFor(Holder<Attribute> attribute, int level) {
-        ResourceLocation id = BuiltInRegistries.ATTRIBUTE.getKey(attribute.value());
+    public static String flavorFor(Attribute attribute, int level) {
+        ResourceLocation id = BuiltInRegistries.ATTRIBUTE.getKey(attribute);
         if (id == null) {
             return null;
         }
@@ -140,12 +139,12 @@ public enum TraitFlavor {
     }
 
     /** 内置词条涉及的全部属性，用于重算时清理旧修饰符。 */
-    public static Set<Holder<Attribute>> builtinAttributes() {
-        Set<Holder<Attribute>> attributes = new LinkedHashSet<>();
+    public static Set<Attribute> builtinAttributes() {
+        Set<Attribute> attributes = new LinkedHashSet<>();
         for (TraitFlavor flavor : values()) {
             Attribute attribute = BuiltInRegistries.ATTRIBUTE.get(flavor.attributeId);
             if (attribute != null) {
-                attributes.add(BuiltInRegistries.ATTRIBUTE.wrapAsHolder(attribute));
+                attributes.add(attribute);
             }
         }
         return attributes;

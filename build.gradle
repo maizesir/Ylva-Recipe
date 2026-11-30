@@ -1,71 +1,74 @@
 plugins {
-    id 'java-library'
-    id 'net.neoforged.moddev' version '2.0.148'
+    id 'java'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
+    id 'org.spongepowered.mixin' version '0.7.+'
 }
 
 version = '0.1.0'
 group = 'com.ylva.recipe'
+base {
+    archivesName = 'ylva-recipe'
+}
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(21)
+        languageVersion = JavaLanguageVersion.of(17)
     }
+}
+
+minecraft {
+    mappings channel: 'official', version: '1.20.1'
+    copyIdeResources = true
+
+    runs {
+        client {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            mods {
+                ylva_recipe {
+                    source sourceSets.main
+                }
+            }
+        }
+        server {
+            workingDirectory project.file('run')
+            property 'forge.logging.markers', 'REGISTRIES'
+            property 'forge.logging.console.level', 'debug'
+            args '--nogui'
+            mods {
+                ylva_recipe {
+                    source sourceSets.main
+                }
+            }
+        }
+    }
+}
+
+mixin {
+    add sourceSets.main, 'ylva_recipe.refmap.json'
+    config 'ylva_recipe.mixins.json'
 }
 
 repositories {
     maven {
-        name = 'NeoForgedMirror'
-        url = 'https://bmclapi2.bangbang93.com/maven'
+        name = 'MinecraftForge'
+        url = 'https://maven.minecraftforge.net/'
+    }
+    maven {
+        name = 'Sponge'
+        url = 'https://repo.spongepowered.org/repository/maven-public/'
     }
     mavenCentral()
 }
 
-neoForge {
-    version = '21.1.267'
-
-    runs {
-        client {
-            client()
-        }
-        server {
-            server()
-        }
-    }
-
-    mods {
-        ylva_recipe {
-            sourceSet sourceSets.main
-        }
-    }
-}
-
-// NeoForge 21.1.267 的 modDev 元数据没有把 AccessTransformer 的 modlauncher 插件纳入运行
-// 类路径，缺失时 FML 会报 "Access Transformer library is missing"。官方 jar 只带 module-info，
-// 走 classpath 时还需要 META-INF/services 声明，所以这里补一份后再放进 legacy classpath。
-def atModLauncherOriginal = configurations.detachedConfiguration(
-        dependencies.create('net.neoforged.accesstransformers:at-modlauncher:10.0.1')
-)
-atModLauncherOriginal.transitive = false
-
-def patchAtModLauncher = tasks.register('patchAtModLauncher', Zip) {
-    from({ zipTree(atModLauncherOriginal.singleFile) })
-    from('gradle/at-mod-launcher')
-    archiveFileName = 'at-modlauncher-patched.jar'
-    destinationDirectory = layout.buildDirectory.dir('moddev')
-}
+// 本机 init.d 里的 neoforge-localrepo 只放了 POM 占位（无 jar），Gradle 命中元数据后不会回退到
+// 真实仓库，导致 Forge 的 MC 依赖全部解析失败。本项目不需要它，移除即可。
+repositories.removeIf { it.name == 'neoforgeLocalRepo' }
 
 dependencies {
-    ['serverLegacyClasspath', 'clientLegacyClasspath'].each { configName ->
-        add(configName, files(patchAtModLauncher))
-    }
-}
-
-tasks.named('runServer') {
-    dependsOn patchAtModLauncher
-}
-
-tasks.named('runClient') {
-    dependsOn patchAtModLauncher
+    minecraft 'net.minecraftforge:forge:1.20.1-47.4.23'
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
 tasks.withType(JavaCompile).configureEach {
@@ -73,7 +76,16 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 jar {
-    from("LICENSE") {
-        rename { "${it}_${project.name}" }
+    manifest {
+        attributes([
+                'Specification-Title'    : 'ylva_recipe',
+                'Specification-Vendor'   : 'MaizeSir',
+                'Specification-Version'  : '1',
+                'Implementation-Title'   : 'Ylva Recipe',
+                'Implementation-Version' : project.version,
+                'Implementation-Vendor'  : 'MaizeSir',
+                'MixinConfigs'           : 'ylva_recipe.mixins.json'
+        ])
     }
 }
+

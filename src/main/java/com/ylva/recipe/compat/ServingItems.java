@@ -18,13 +18,13 @@ import java.util.function.Supplier;
 /**
  * 方块类分盘食物的识别。
  *
- * <p>按三类结构自动建立「盘装物品 → 方块物品」映射：</p>
+ * <p>按三种结构自动建立「盘装物品 → 方块物品」映射：</p>
  * <ol>
  *   <li>FeastBlock 系：字段 {@code servingItem}（农夫乐事及其衍生模组）</li>
  *   <li>PieBlock 系：字段 {@code pieSlice}（派类方块）</li>
- *   <li>自定义蛋糕：字段 {@code slice}（如暮色风味的 TwilightCakeBlock）</li>
  *   <li>自行实现取餐逻辑的方块：方块名去掉 {@code _block} 后缀即为基名，
- *       同命名空间下名称等于基名或以 {@code 基名_} 开头的物品视为盘装形态</li>
+ *       同命名空间下名称等于基名或以 {@code 基名_} 开头的物品视为盘装形态
+ *       （例如 {@code dragon_leg_with_sauce_block} → {@code dragon_leg_with_sauce}）</li>
  * </ol>
  *
  * <p>字段查找同时兼容 public 继承字段与 protected / private 声明字段：
@@ -46,32 +46,32 @@ public final class ServingItems {
      */
     private static final Map<ResourceLocation, ResourceLocation> MANUAL_SERVING = Map.ofEntries(
             // 饮酒作乐：方块 fiery_fondue_pot，分装 fiery_fondue（去掉了 _pot）
-            Map.entry(ResourceLocation.fromNamespaceAndPath("brewinandchewin", "fiery_fondue"),
-                    ResourceLocation.fromNamespaceAndPath("brewinandchewin", "fiery_fondue_pot")),
+            Map.entry(new ResourceLocation("brewinandchewin", "fiery_fondue"),
+                    new ResourceLocation("brewinandchewin", "fiery_fondue_pot")),
             // 魔法食事：方块 saingezi_chicken，分装 bowl_of_saingezi_chicken（加了前缀）
-            Map.entry(ResourceLocation.fromNamespaceAndPath("farmers_spell", "bowl_of_saingezi_chicken"),
-                    ResourceLocation.fromNamespaceAndPath("farmers_spell", "saingezi_chicken")),
+            Map.entry(new ResourceLocation("farmers_spell", "bowl_of_saingezi_chicken"),
+                    new ResourceLocation("farmers_spell", "saingezi_chicken")),
             // 魔法食事：方块 icebreaker_bread，分装 icebergcream_sandwich（名称完全不同）
-            Map.entry(ResourceLocation.fromNamespaceAndPath("farmers_spell", "icebergcream_sandwich"),
-                    ResourceLocation.fromNamespaceAndPath("farmers_spell", "icebreaker_bread")),
+            Map.entry(new ResourceLocation("farmers_spell", "icebergcream_sandwich"),
+                    new ResourceLocation("farmers_spell", "icebreaker_bread")),
             // 我的下界乐事：填馅疣猪兽的盘装部位（plate_of_ 前缀）与烤耳
-            Map.entry(ResourceLocation.fromNamespaceAndPath("mynethersdelight", "plate_of_stuffed_hoglin"),
-                    ResourceLocation.fromNamespaceAndPath("mynethersdelight", "stuffed_hoglin")),
-            Map.entry(ResourceLocation.fromNamespaceAndPath("mynethersdelight", "plate_of_stuffed_hoglin_snout"),
-                    ResourceLocation.fromNamespaceAndPath("mynethersdelight", "stuffed_hoglin")),
-            Map.entry(ResourceLocation.fromNamespaceAndPath("mynethersdelight", "plate_of_stuffed_hoglin_ham"),
-                    ResourceLocation.fromNamespaceAndPath("mynethersdelight", "stuffed_hoglin")),
-            Map.entry(ResourceLocation.fromNamespaceAndPath("mynethersdelight", "roast_ear"),
-                    ResourceLocation.fromNamespaceAndPath("mynethersdelight", "stuffed_hoglin")),
+            Map.entry(new ResourceLocation("mynethersdelight", "plate_of_stuffed_hoglin"),
+                    new ResourceLocation("mynethersdelight", "stuffed_hoglin")),
+            Map.entry(new ResourceLocation("mynethersdelight", "plate_of_stuffed_hoglin_snout"),
+                    new ResourceLocation("mynethersdelight", "stuffed_hoglin")),
+            Map.entry(new ResourceLocation("mynethersdelight", "plate_of_stuffed_hoglin_ham"),
+                    new ResourceLocation("mynethersdelight", "stuffed_hoglin")),
+            Map.entry(new ResourceLocation("mynethersdelight", "roast_ear"),
+                    new ResourceLocation("mynethersdelight", "stuffed_hoglin")),
             // Alex 生物乐事：蒸全鳄是三格结构、17 段分餐，四种盘装部位都算同一个方块
-            Map.entry(ResourceLocation.fromNamespaceAndPath("alexsmobsdelight", "bowl_of_stuffed_crocodile"),
-                    ResourceLocation.fromNamespaceAndPath("alexsmobsdelight", "steamed_stuffed_crocodile")),
-            Map.entry(ResourceLocation.fromNamespaceAndPath("alexsmobsdelight", "bowl_of_stuffed_crocodile_head"),
-                    ResourceLocation.fromNamespaceAndPath("alexsmobsdelight", "steamed_stuffed_crocodile")),
-            Map.entry(ResourceLocation.fromNamespaceAndPath("alexsmobsdelight", "bowl_of_stuffed_crocodile_tail"),
-                    ResourceLocation.fromNamespaceAndPath("alexsmobsdelight", "steamed_stuffed_crocodile")),
-            Map.entry(ResourceLocation.fromNamespaceAndPath("alexsmobsdelight", "bowl_of_stuffed_crocodile_leg"),
-                    ResourceLocation.fromNamespaceAndPath("alexsmobsdelight", "steamed_stuffed_crocodile"))
+            Map.entry(new ResourceLocation("alexsmobsdelight", "bowl_of_stuffed_crocodile"),
+                    new ResourceLocation("alexsmobsdelight", "steamed_stuffed_crocodile")),
+            Map.entry(new ResourceLocation("alexsmobsdelight", "bowl_of_stuffed_crocodile_head"),
+                    new ResourceLocation("alexsmobsdelight", "steamed_stuffed_crocodile")),
+            Map.entry(new ResourceLocation("alexsmobsdelight", "bowl_of_stuffed_crocodile_tail"),
+                    new ResourceLocation("alexsmobsdelight", "steamed_stuffed_crocodile")),
+            Map.entry(new ResourceLocation("alexsmobsdelight", "bowl_of_stuffed_crocodile_leg"),
+                    new ResourceLocation("alexsmobsdelight", "steamed_stuffed_crocodile"))
     );
 
     private static final Map<Item, Item> SERVING_TO_BLOCK = new ConcurrentHashMap<>();
