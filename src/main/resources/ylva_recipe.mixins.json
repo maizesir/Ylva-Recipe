@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.ylva.recipe.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "PlayerMixin",
+    "ResultSlotMixin",
+    "SyncedBlockEntityMixin",
+    "CopperPotCookingMixin"
+  ],
+  "client": [
+    "LocalPlayerHurtToMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

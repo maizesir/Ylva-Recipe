@@ -1,0 +1,27 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "GPL-3.0-only"
+
+[[mods]]
+modId = "ylva_recipe"
+version = "0.1.0"
+displayName = "Ylva Recipe"
+description = '''伊尔瓦食谱 - 营养值系统。'''
+authors = "MaizeSir, Pigkatana, Kun_Zhong, StarOcean"
+
+[[mixins]]
+config = "ylva_recipe.mixins.json"
+
+[[dependencies.ylva_recipe]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.267,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.ylva_recipe]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1,1.21.2)"
+ordering = "NONE"
+side = "BOTH"

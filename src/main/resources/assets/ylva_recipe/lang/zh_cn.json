@@ -1,0 +1,10 @@
+{
+  "attribute.ylva_recipe.max_nutrition": "营养值上限",
+  "tooltip.ylva_recipe.hold_shift": "按住shift展示营养属性",
+  "tooltip.ylva_recipe.nutrition": "营养值：%s",
+  "attribute.ylva_recipe.nutrition_boost": "营养值提升",
+  "item.ylva_recipe.ender_thermos": "末影保温桶",
+  "item.ylva_recipe.cloth_lunchbox": "粗布饭盒",
+  "container.ylva_recipe.ender_thermos": "末影保温桶",
+  "container.ylva_recipe.cloth_lunchbox": "粗布饭盒"
+}

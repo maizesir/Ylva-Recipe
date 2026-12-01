@@ -1,0 +1,14 @@
+# 统一换行符：源码用 LF，Windows 脚本用 CRLF
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# shell 脚本必须保持 LF，否则 Linux 上会报 bad interpreter
+gradlew text eol=lf
+
+# 二进制文件不做转换
+*.jar binary
+*.png binary
+*.ogg binary
+*.zip binary
