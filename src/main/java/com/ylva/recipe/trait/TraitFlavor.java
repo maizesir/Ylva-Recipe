@@ -110,24 +110,21 @@ public enum TraitFlavor {
 
     /** 按等级取形态描述；等级可以是任意整数。 */
     public String flavorFor(int level) {
-        int index;
+        return tiers[Math.min(tierIndex(level), tiers.length - 1)];
+    }
+
+    /** 把等级映射到描述档位索引：0 负等级、1 为 Lv1~2、2~5 依次对应 Lv3~6、6 为 Lv7+。 */
+    private static int tierIndex(int level) {
         if (level <= 0) {
-            index = 0;
-        } else if (level <= 2) {
-            index = 1;
-        } else if (level == 3) {
-            index = 2;
-        } else if (level == 4) {
-            index = 3;
-        } else if (level == 5) {
-            index = 4;
-        } else if (level == 6) {
-            index = 5;
-        } else {
-            index = 6;
+            return 0;
         }
-        // 部分属性只提供 6 档描述，LV6 与 LV7+ 共用最后一档。
-        return tiers[Math.min(index, tiers.length - 1)];
+        if (level <= 2) {
+            return 1;
+        }
+        if (level >= 6) {
+            return level == 6 ? 5 : 6;
+        }
+        return level - 1;
     }
 
     public static String flavorFor(Holder<Attribute> attribute, int level) {
@@ -137,6 +134,25 @@ public enum TraitFlavor {
         }
         TraitFlavor flavor = BY_ATTRIBUTE_ID.get(id);
         return flavor == null ? null : flavor.flavorFor(level);
+    }
+
+    /**
+     * 形态描述的语言键，形如 {@code ylva_recipe.trait.flavor.max_health.6}。
+     *
+     * <p>渲染端用 {@code Component.translatable} 取值，语言文件缺失时回退到键本身。</p>
+     */
+    public static String keyFor(Holder<Attribute> attribute, int level) {
+        ResourceLocation id = BuiltInRegistries.ATTRIBUTE.getKey(attribute.value());
+        if (id == null) {
+            return null;
+        }
+        TraitFlavor flavor = BY_ATTRIBUTE_ID.get(id);
+        if (flavor == null) {
+            return null;
+        }
+        int index = Math.min(tierIndex(level), flavor.tiers.length - 1);
+        // 属性路径里有下划线版本号（generic.max_health），语言键中统一替换掉点号
+        return "ylva_recipe.trait.flavor." + id.getPath().replace('.', '_') + "." + index;
     }
 
     /** 内置词条涉及的全部属性，用于重算时清理旧修饰符。 */

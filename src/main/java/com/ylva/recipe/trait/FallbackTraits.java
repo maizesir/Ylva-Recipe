@@ -115,65 +115,65 @@ public final class FallbackTraits {
     );
 
     private static final List<Keyword> KEYWORDS = List.of(
-            keyword("warden", "有益听力", Attributes.ARMOR, 7),
-            keyword("dragon", "龙", Attributes.MAX_HEALTH, 11),
-            keyword("wither", "黑色香油", Attributes.SUBMERGED_MINING_SPEED, 5),
-            keyword("elder_guardian", "高级鱼排", Attributes.MOVEMENT_SPEED, 6),
-            keyword("nether_star", "下界之星", Attributes.LUCK, 5),
-            keyword("cannoli", "恶龙牌超甜奶油", Attributes.BLOCK_BREAK_SPEED, 21),
+            keyword("warden", "ylva_recipe.trait.keyword.warden", Attributes.ARMOR, 7),
+            keyword("dragon", "ylva_recipe.trait.keyword.dragon", Attributes.MAX_HEALTH, 11),
+            keyword("wither", "ylva_recipe.trait.keyword.wither", Attributes.SUBMERGED_MINING_SPEED, 5),
+            keyword("elder_guardian", "ylva_recipe.trait.keyword.elder_guardian", Attributes.MOVEMENT_SPEED, 6),
+            keyword("nether_star", "ylva_recipe.trait.keyword.nether_star", Attributes.LUCK, 5),
+            keyword("cannoli", "ylva_recipe.trait.keyword.cannoli", Attributes.BLOCK_BREAK_SPEED, 21),
             new Keyword("chimera", List.of(
-                    labeled(Attributes.ATTACK_SPEED, 14, "跃动野性"),
-                    labeled(Attributes.ARMOR_TOUGHNESS, 9, "魔艺祭物")
+                    labeled(Attributes.ATTACK_SPEED, 14, "ylva_recipe.trait.keyword.chimera_jump"),
+                    labeled(Attributes.ARMOR_TOUGHNESS, 9, "ylva_recipe.trait.keyword.chimera_ritual")
             )),
             new Keyword("maggot", List.of(
-                    labeled(Attributes.MOVEMENT_SPEED, 3, "爆浆口感"),
-                    labeled(Attributes.MAX_HEALTH, -5, "好恶心啊")
+                    labeled(Attributes.MOVEMENT_SPEED, 3, "ylva_recipe.trait.keyword.maggot_burst"),
+                    labeled(Attributes.MAX_HEALTH, -5, "ylva_recipe.trait.keyword.maggot_gross")
             )),
-            keyword("eggplant", "青井妖精", Attributes.STEP_HEIGHT, 5),
-            keyword("bug", "异种蛋白", Attributes.SUBMERGED_MINING_SPEED, -1),
-            keyword("nether", "下界风味", Attributes.KNOCKBACK_RESISTANCE, 3),
-            keyword("enchanted", "精神食粮", Attributes.SNEAKING_SPEED, 4),
-            keyword("golden", "金", Attributes.ARMOR, 5),
+            keyword("eggplant", "ylva_recipe.trait.keyword.eggplant", Attributes.STEP_HEIGHT, 5),
+            keyword("bug", "ylva_recipe.trait.keyword.bug", Attributes.SUBMERGED_MINING_SPEED, -1),
+            keyword("nether", "ylva_recipe.trait.keyword.nether", Attributes.KNOCKBACK_RESISTANCE, 3),
+            keyword("enchanted", "ylva_recipe.trait.keyword.enchanted", Attributes.SNEAKING_SPEED, 4),
+            keyword("golden", "ylva_recipe.trait.keyword.golden", Attributes.ARMOR, 5),
             new Keyword("chocolate", List.of(
-                    labeled(Attributes.ATTACK_KNOCKBACK, 3, "神经兴奋"),
-                    labeled(Attributes.MOVEMENT_SPEED, 5, "能量充足")
+                    labeled(Attributes.ATTACK_KNOCKBACK, 3, "ylva_recipe.trait.keyword.chocolate_neuro"),
+                    labeled(Attributes.MOVEMENT_SPEED, 5, "ylva_recipe.trait.keyword.chocolate_energy")
             )),
             new Keyword("ascension", List.of(
-                    labeled(Attributes.ATTACK_DAMAGE, 10, "亚当"),
-                    labeled(Attributes.MOVEMENT_SPEED, 10, "夏娃"),
-                    labeled(Attributes.SAFE_FALL_DISTANCE, -10, "该隐"),
-                    labeled(Attributes.MAX_HEALTH, 10, "亚伯"),
-                    labeled(Attributes.ARMOR_TOUGHNESS, 10, "挪亚"),
-                    labeled(Attributes.BLOCK_BREAK_SPEED, 10, "亚伯拉罕"),
-                    labeled(Attributes.ATTACK_KNOCKBACK, 10, "雅各"),
-                    labeled(Attributes.STEP_HEIGHT, 10, "约瑟"),
-                    labeled(Attributes.LUCK, 10, "摩西")
+                    labeled(Attributes.ATTACK_DAMAGE, 10, "ylva_recipe.trait.keyword.ascension_adam"),
+                    labeled(Attributes.MOVEMENT_SPEED, 10, "ylva_recipe.trait.keyword.ascension_eve"),
+                    labeled(Attributes.SAFE_FALL_DISTANCE, -10, "ylva_recipe.trait.keyword.ascension_cain"),
+                    labeled(Attributes.MAX_HEALTH, 10, "ylva_recipe.trait.keyword.ascension_abel"),
+                    labeled(Attributes.ARMOR_TOUGHNESS, 10, "ylva_recipe.trait.keyword.ascension_noah"),
+                    labeled(Attributes.BLOCK_BREAK_SPEED, 10, "ylva_recipe.trait.keyword.ascension_abraham"),
+                    labeled(Attributes.ATTACK_KNOCKBACK, 10, "ylva_recipe.trait.keyword.ascension_jacob"),
+                    labeled(Attributes.STEP_HEIGHT, 10, "ylva_recipe.trait.keyword.ascension_joseph"),
+                    labeled(Attributes.LUCK, 10, "ylva_recipe.trait.keyword.ascension_moses")
             )),
-            keyword("poison", "毒害", Attributes.ATTACK_SPEED, -4),
-            keyword("unholy", "亵渎", Attributes.MOVEMENT_SPEED, -5),
+            keyword("poison", "ylva_recipe.trait.keyword.poison", Attributes.ATTACK_SPEED, -4),
+            keyword("unholy", "ylva_recipe.trait.keyword.unholy", Attributes.MOVEMENT_SPEED, -5),
             new Keyword("goodberry", List.of(
-                    labeled(Attributes.BLOCK_BREAK_SPEED, 3, "天赐"),
-                    labeled(Attributes.ATTACK_KNOCKBACK, 2, "怡口")
+                    labeled(Attributes.BLOCK_BREAK_SPEED, 3, "ylva_recipe.trait.keyword.goodberry_gift"),
+                    labeled(Attributes.ATTACK_KNOCKBACK, 2, "ylva_recipe.trait.keyword.goodberry_taste")
             )),
-            keyword("hydra", "生生不息", Attributes.MAX_HEALTH, 8),
+            keyword("hydra", "ylva_recipe.trait.keyword.hydra", Attributes.MAX_HEALTH, 8),
             new Keyword("apocalyptium", List.of(
-                    labeled(Attributes.ATTACK_DAMAGE, 6, "圣父"),
-                    labeled(Attributes.ARMOR, 6, "圣子"),
-                    labeled(Attributes.ATTACK_SPEED, 6, "圣灵")
+                    labeled(Attributes.ATTACK_DAMAGE, 6, "ylva_recipe.trait.keyword.apocalyptium_father"),
+                    labeled(Attributes.ARMOR, 6, "ylva_recipe.trait.keyword.apocalyptium_son"),
+                    labeled(Attributes.ATTACK_SPEED, 6, "ylva_recipe.trait.keyword.apocalyptium_spirit")
             )),
             new Keyword("orcas", List.of(
-                    labeled(Attributes.SUBMERGED_MINING_SPEED, 4, "鲸霸天下"),
-                    labeled(Attributes.ATTACK_KNOCKBACK, 3, "杀鲸霸拳")
+                    labeled(Attributes.SUBMERGED_MINING_SPEED, 4, "ylva_recipe.trait.keyword.orcas_whale"),
+                    labeled(Attributes.ATTACK_KNOCKBACK, 3, "ylva_recipe.trait.keyword.orcas_fist")
             )),
-            keyword("eden", "伊甸", Attributes.STEP_HEIGHT, 6),
+            keyword("eden", "ylva_recipe.trait.keyword.eden", Attributes.STEP_HEIGHT, 6),
             new Keyword("ice_cream", List.of(
-                    labeled(Attributes.BLOCK_BREAK_SPEED, 4, "冰凉"),
-                    labeled(Attributes.MOVEMENT_SPEED, 3, "解暑")
+                    labeled(Attributes.BLOCK_BREAK_SPEED, 4, "ylva_recipe.trait.keyword.ice_cream_cool"),
+                    labeled(Attributes.MOVEMENT_SPEED, 3, "ylva_recipe.trait.keyword.ice_cream_heat")
             )),
-            keyword("shrimp", "虾", Attributes.ARMOR, 2),
-            keyword("sashimi", "优雅", Attributes.MOVEMENT_SPEED, 3),
-            keyword("popsicle", "凉爽", Attributes.MOVEMENT_SPEED, 5),
-            keyword("ruby", "赤红如血", Attributes.MAX_HEALTH, 6)
+            keyword("shrimp", "ylva_recipe.trait.keyword.shrimp", Attributes.ARMOR, 2),
+            keyword("sashimi", "ylva_recipe.trait.keyword.sashimi", Attributes.MOVEMENT_SPEED, 3),
+            keyword("popsicle", "ylva_recipe.trait.keyword.popsicle", Attributes.MOVEMENT_SPEED, 5),
+            keyword("ruby", "ylva_recipe.trait.keyword.ruby", Attributes.MAX_HEALTH, 6)
     );
 
     private static Keyword keyword(String key, String label, Holder<Attribute> attribute, int level) {

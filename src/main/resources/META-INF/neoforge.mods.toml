@@ -4,7 +4,7 @@ license = "GPL-3.0-only"
 
 [[mods]]
 modId = "ylva_recipe"
-version = "0.1.0"
+version = "0.1.1"
 displayName = "Ylva Recipe"
 description = '''伊尔瓦食谱 - 营养值系统。'''
 authors = "MaizeSir, Pigkatana, Kun_Zhong, StarOcean"

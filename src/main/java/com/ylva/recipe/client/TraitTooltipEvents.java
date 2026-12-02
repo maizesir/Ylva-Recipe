@@ -56,7 +56,7 @@ public final class TraitTooltipEvents {
             return;
         }
         double nutrition = NutritionCalculator.calculate(food, traits);
-        tooltip.add(Component.literal("营养值：" + formatNumber(nutrition))
+        tooltip.add(Component.translatable("ylva_recipe.tooltip.nutrition", formatNumber(nutrition))
                 .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
 
         if (traits.isEmpty()) {
@@ -76,10 +76,9 @@ public final class TraitTooltipEvents {
 
     /** 斜体浅灰提示，只有 shift 为黄色。 */
     private static Component holdShiftLine() {
-        MutableComponent line = Component.literal("按住")
-                .append(Component.literal("shift").withStyle(ChatFormatting.YELLOW))
-                .append(Component.literal("展示营养属性"));
-        return line.withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+        return Component.translatable("ylva_recipe.tooltip.hold_shift",
+                        Component.literal("shift").withStyle(ChatFormatting.YELLOW))
+                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
     }
 
     private static Component formatTrait(DishTrait trait) {
@@ -87,11 +86,14 @@ public final class TraitTooltipEvents {
         boolean fullColor = Math.abs(trait.level()) > FULL_COLOR_THRESHOLD;
 
         MutableComponent line = Component.literal("");
-        String flavor = trait.label().isEmpty()
-                ? TraitFlavor.flavorFor(trait.attribute(), trait.level())
+        // 关键词词条的 label 本身就是语言键；普通词条按属性与档位拼键
+        String flavorKey = trait.label().isEmpty()
+                ? TraitFlavor.keyFor(trait.attribute(), trait.level())
                 : trait.label();
-        if (flavor != null) {
-            line.append(Component.literal("【" + flavor + "】").withStyle(color));
+        if (flavorKey != null) {
+            line.append(Component.literal("【").withStyle(color))
+                    .append(Component.translatable(flavorKey).withStyle(color))
+                    .append(Component.literal("】").withStyle(color));
         }
 
         MutableComponent description = Component.literal("")
